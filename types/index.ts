@@ -1,10 +1,3 @@
-export interface HistoryEntry {
-  id: number;
-  resume_text: string;
-  roast_response: RoastResponse;
-  created_at: string;
-}
-
 export interface Improvement {
   number: number;
   title: string;

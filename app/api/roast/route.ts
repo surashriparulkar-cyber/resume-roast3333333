@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import OpenAI from "openai";
 import { RoastResponse } from "@/types";
-import { createSupabaseClient } from "@/lib/supabase";
 
 const SYSTEM_PROMPT = `You are a brutal but constructive resume critic. Analyze the resume and return ONLY a valid JSON object with this exact structure — no markdown, no extra text:
 
@@ -60,8 +59,6 @@ export async function POST(req: NextRequest) {
   try {
     const buffer = Buffer.from(await file.arrayBuffer());
     let completion: Awaited<ReturnType<typeof client.chat.completions.create>>;
-    let resumePreview = `[Image: ${file.name}]`;
-
     if (file.type === "application/pdf") {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const pdfParse = require("pdf-parse") as (buf: Buffer) => Promise<{ text: string }>;
@@ -74,8 +71,6 @@ export async function POST(req: NextRequest) {
           { status: 422 }
         );
       }
-
-      resumePreview = resumeText.slice(0, 1000);
 
       completion = await client.chat.completions.create({
         model: "gpt-4o-mini",
@@ -123,15 +118,6 @@ export async function POST(req: NextRequest) {
       analysis.score.overall = Math.round(
         (b.clarity + b.impact + b.formatting + b.keywords + b.ats) / 5
       );
-    }
-
-    // Save to Supabase (non-blocking — roast is returned regardless)
-    const supabase = createSupabaseClient();
-    if (supabase) {
-      supabase
-        .from("roasts")
-        .insert({ resume_text: resumePreview, roast_response: analysis })
-        .then(() => {});
     }
 
     return NextResponse.json(analysis);

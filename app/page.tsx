@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useRef, useCallback } from "react";
-import { RoastResponse, HistoryEntry } from "@/types";
+import { useState, useRef } from "react";
+import { RoastResponse } from "@/types";
 
 const ACCEPTED_TYPES = ["application/pdf", "image/jpeg", "image/png"];
 const ACCEPTED_EXTENSIONS = ".pdf,.jpg,.jpeg,.png";
@@ -46,24 +46,7 @@ export default function Home() {
   const [error, setError] = useState("");
   const [loadingMsg, setLoadingMsg] = useState("");
   const [result, setResult] = useState<RoastResponse | null>(null);
-  const [showHistory, setShowHistory] = useState(false);
-  const [history, setHistory] = useState<HistoryEntry[] | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historicalEntry, setHistoricalEntry] = useState<HistoryEntry | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-
-  const loadHistory = useCallback(async () => {
-    setHistoryLoading(true);
-    try {
-      const res = await fetch("/api/history");
-      const data = await res.json();
-      setHistory(res.ok ? data : []);
-    } catch {
-      setHistory([]);
-    } finally {
-      setHistoryLoading(false);
-    }
-  }, []);
 
   function handleFile(f: File) {
     setError("");
@@ -85,8 +68,6 @@ export default function Home() {
     setFile(null);
     setError("");
     setResult(null);
-    setHistoricalEntry(null);
-    setShowHistory(false);
     if (inputRef.current) inputRef.current.value = "";
   }
 
@@ -144,117 +125,19 @@ export default function Home() {
     >
       {/* Header */}
       <header className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <button
-          onClick={clearFile}
-          className="text-2xl font-black tracking-tight hover:opacity-80 transition-opacity"
-          style={{ color: "#ff6b6b" }}
-        >
+        <span className="text-2xl font-black tracking-tight" style={{ color: "#ff6b6b" }}>
           🔥 RoastMyResume
-        </button>
-        <button
-          onClick={() => {
-            if (!showHistory) loadHistory();
-            setShowHistory((v) => !v);
-            setResult(null);
-            setHistoricalEntry(null);
-          }}
-          className="flex items-center gap-2 text-sm font-medium px-3 py-1.5 rounded-lg transition-colors"
-          style={{
-            color: showHistory ? "#ff6b6b" : "rgba(255,255,255,0.5)",
-            backgroundColor: showHistory ? "rgba(255,107,107,0.1)" : "transparent",
-            border: `1px solid ${showHistory ? "rgba(255,107,107,0.3)" : "rgba(255,255,255,0.1)"}`,
-          }}
-        >
-          🕐 History
-        </button>
+        </span>
+        <p className="text-sm font-medium text-white/50 hidden sm:block">
+          Get Roasted. Get Better.
+        </p>
       </header>
 
       <main className="flex-1 flex flex-col items-center px-6 py-16">
         <div className="w-full max-w-xl flex flex-col gap-10">
 
-          {/* History panel */}
-          {showHistory && !result && (
-            <div className="w-full flex flex-col gap-4">
-              <h2 className="font-bold text-white/80 text-lg">Roast History</h2>
-
-              {historyLoading && (
-                <div className="flex items-center justify-center py-12">
-                  <span
-                    className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin"
-                    style={{ display: "inline-block" }}
-                  />
-                </div>
-              )}
-
-              {!historyLoading && history && history.length === 0 && (
-                <div
-                  className="rounded-2xl p-8 text-center text-white/40"
-                  style={{ backgroundColor: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)" }}
-                >
-                  No roasts saved yet. Upload a resume to get started!
-                </div>
-              )}
-
-              {!historyLoading && history && history.length > 0 && (
-                <div className="flex flex-col gap-3">
-                  {history.map((entry) => {
-                    const score = entry.roast_response.score.overall;
-                    const scoreColor = score >= 7 ? "#4ade80" : score >= 4 ? "#facc15" : "#ff6b6b";
-                    const snippet = entry.resume_text.startsWith("[Image:")
-                      ? entry.resume_text
-                      : entry.resume_text.slice(0, 100).replace(/\s+/g, " ").trim() + "…";
-                    const date = new Date(entry.created_at).toLocaleDateString(undefined, {
-                      month: "short", day: "numeric", year: "numeric",
-                    });
-                    return (
-                      <button
-                        key={entry.id}
-                        onClick={() => {
-                          setResult(entry.roast_response);
-                          setHistoricalEntry(entry);
-                          setShowHistory(false);
-                        }}
-                        className="w-full text-left rounded-2xl p-4 flex items-center gap-4 transition-colors"
-                        style={{
-                          backgroundColor: "rgba(255,255,255,0.03)",
-                          border: "1px solid rgba(255,255,255,0.08)",
-                        }}
-                        onMouseEnter={(e) => {
-                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "rgba(255,255,255,0.06)";
-                        }}
-                        onMouseLeave={(e) => {
-                          (e.currentTarget as HTMLButtonElement).style.backgroundColor = "rgba(255,255,255,0.03)";
-                        }}
-                      >
-                        <span
-                          className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center text-sm font-black"
-                          style={{ backgroundColor: `${scoreColor}18`, color: scoreColor }}
-                        >
-                          {score}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-white/60 truncate">{snippet}</p>
-                          <p className="text-xs text-white/30 mt-0.5">{date}</p>
-                        </div>
-                        <span className="text-white/20 text-sm flex-shrink-0">›</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <button
-                onClick={clearFile}
-                className="w-full py-3 rounded-xl font-bold text-sm tracking-wide transition-opacity hover:opacity-80"
-                style={{ backgroundColor: "#ff6b6b", color: "#ffffff" }}
-              >
-                + Roast a New Resume
-              </button>
-            </div>
-          )}
-
           {/* Hero */}
-          {!result && !showHistory && (
+          {!result && (
             <div className="text-center flex flex-col gap-3">
               <h1 className="text-4xl sm:text-5xl font-black leading-tight tracking-tight">
                 Your Resume Deserves{" "}
@@ -264,8 +147,8 @@ export default function Home() {
             </div>
           )}
 
-          {/* Upload + button (hide while results or history are shown) */}
-          {!result && !showHistory && (
+          {/* Upload + button (hide while results are shown) */}
+          {!result && (
             <div className="w-full flex flex-col gap-4">
               {/* Drop zone */}
               <div
@@ -377,23 +260,10 @@ export default function Home() {
           {/* ── Results ── */}
           {result && (
             <div className="w-full flex flex-col gap-6">
-              {/* File name / history header */}
+              {/* File name header */}
               <div className="flex items-center gap-2 text-white/50 text-sm">
-                {historicalEntry ? (
-                  <>
-                    <span>🕐</span>
-                    <span className="truncate">
-                      {new Date(historicalEntry.created_at).toLocaleDateString(undefined, {
-                        month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit",
-                      })}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <span>{file?.type === "application/pdf" ? "📄" : "🖼️"}</span>
-                    <span className="truncate">{file?.name}</span>
-                  </>
-                )}
+                <span>{file?.type === "application/pdf" ? "📄" : "🖼️"}</span>
+                <span className="truncate">{file?.name}</span>
               </div>
 
               {/* Opening roast */}
